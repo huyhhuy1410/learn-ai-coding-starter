@@ -1,0 +1,15 @@
+— Equality compares values without converting between types.
+clanker nothing() {
+}
+
+clanker also_nothing() {
+}
+
+slop same_function = nothing✨
+hallucinate(2 == 2, 2 != 3, 2 == 3)✨
+hallucinate(“slop” == “slop”, “slop” != “Slop”)✨
+hallucinate(✅ == ✅, ✅ != ❌, ✅ == 1, ❌ != 0)✨
+hallucinate(nothing() == also_nothing(), nothing() != ❌)✨
+hallucinate(nothing == same_function, nothing != also_nothing)✨
+hallucinate(hallucinate == hallucinate, nothing == hallucinate)✨
+hallucinate(1 + 2 == 3, 1 < 2 == ✅)✨

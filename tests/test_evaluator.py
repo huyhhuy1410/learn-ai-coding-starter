@@ -15,10 +15,34 @@ def fails(source: str) -> str:
     return result.stderr.rstrip("\n")
 
 
+def test_hallucinate_prints_tab_escape():
+    assert run("hallucinate(“name\\tscore”)✨") == "name\tscore\n"
+
+
+def test_hallucinate_accepts_any_number_of_arguments():
+    source = """clanker f() { }
+hallucinate()✨
+hallucinate(“one”)✨
+hallucinate(“”, 42, ✅, ❌, f(), f, hallucinate, “”)✨"""
+    assert run(source) == "\none\n 42 ✅ ❌ nil <clanker f> <clanker hallucinate> \n"
+
+
+def test_hallucinate_returns_nil_and_evaluates_arguments_before_printing():
+    assert run("hallucinate(hallucinate(“first”), hallucinate(“second”))✨") == (
+        "first\nsecond\nnil nil\n"
+    )
+
+
 @pytest.mark.parametrize(
     ("expression", "expected"),
     [
         ("7 / 2", "3"),
+        ("-7 / 2", "-3"),
+        ("7 / -2", "-3"),
+        ("-7 / -2", "3"),
+        ("-1 / 2", "0"),
+        ("-8 / 2", "-4"),
+        ("-1000000000000000000000000000001 / 2", "-500000000000000000000000000000"),
         ("2 - 3 * 4", "-10"),
         ("(2 - 3) * 4", "-4"),
         ("--5", "5"),
@@ -27,6 +51,10 @@ def fails(source: str) -> str:
 )
 def test_arithmetic(expression: str, expected: str):
     assert run(f"hallucinate({expression})✨") == f"{expected}\n"
+
+
+def test_division_by_zero_is_a_runtime_error():
+    assert fails("hallucinate(1 / 0)✨") == "SlopLang runtime error at line 1: division by zero"
 
 
 @pytest.mark.parametrize(
@@ -69,6 +97,59 @@ def test_assignment_walks_up_the_scope_chain():
 }
 hallucinate(x)✨"""
     assert run(source) == "2\n"
+
+
+def test_loadbearing_can_be_read_and_shadowed():
+    source = """loadbearing x = 1✨
+vibe ✅ {
+    slop x = 2✨
+    x = 3✨
+    hallucinate(x)✨
+}
+hallucinate(x)✨
+slop y = 4✨
+vibe ✅ {
+    loadbearing y = 5✨
+    hallucinate(y)✨
+}
+y = 6✨
+hallucinate(y)✨"""
+    assert run(source) == "3\n1\n5\n6\n"
+
+
+def test_loadbearing_in_function_scope_is_visible_in_nested_control_flow():
+    source = """clanker f() {
+    loadbearing x = 42✨
+    vibe ✅ {
+        hallucinate(x)✨
+    }
+}
+f()✨"""
+    assert run(source) == "42\n"
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "loadbearing x = 1✨\nx = 2✨",
+        "loadbearing x = 1✨\nvibe ✅ { x = 2✨ }",
+        "clanker f() { loadbearing x = 1✨ vibe ✅ { x = 2✨ } }\nf()✨",
+    ],
+)
+def test_loadbearing_reassignment_fails(source: str):
+    assert fails(source).endswith("cannot assign to loadbearing 'x'")
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "loadbearing x = 1✨ loadbearing x = 2✨",
+        "loadbearing x = 1✨ slop x = 2✨",
+        "slop x = 1✨ loadbearing x = 2✨",
+    ],
+)
+def test_loadbearing_cannot_be_redeclared_in_same_scope(source: str):
+    assert fails(source).endswith("'x' is already declared in this scope")
 
 
 def test_loop_body_is_a_fresh_scope_each_iteration():

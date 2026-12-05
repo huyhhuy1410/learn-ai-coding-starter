@@ -29,8 +29,46 @@ def test_error_goes_to_stderr_after_earlier_output(tmp_path: Path):
     assert "Traceback" not in completed.stderr
 
 
+def test_division_by_zero_reports_sloplang_error(tmp_path: Path):
+    program = tmp_path / "division.slop"
+    program.write_text("hallucinate(1 / 0)✨\n", encoding="utf-8")
+    completed = run_cli(str(program))
+    assert completed.returncode == 1
+    assert completed.stdout == ""
+    assert completed.stderr == "SlopLang runtime error at line 1: division by zero\n"
+
+
 def test_missing_file_and_usage():
     assert run_cli().returncode == 2
     missing = run_cli(str(ROOT / "nope.slop"))
     assert missing.returncode == 2
     assert "could not read" in missing.stderr
+
+
+def test_validate_checks_without_execution(tmp_path: Path):
+    program = tmp_path / "valid.slop"
+    program.write_text(
+        "hallucinate(“should not print”)✨\nhallucinate(missing)✨\n", encoding="utf-8"
+    )
+    for args in [("--check", str(program)), (str(program), "--check")]:
+        completed = run_cli(*args)
+        assert (completed.returncode, completed.stdout, completed.stderr) == (0, "", "")
+
+
+def test_validate_reports_lexical_and_syntax_errors(tmp_path: Path):
+    program = tmp_path / "invalid.slop"
+    for source, kind in [('hallucinate("bad")✨', "lexical"), ("slop x = ✨", "syntax")]:
+        program.write_text(source, encoding="utf-8")
+        completed = run_cli("--check", str(program))
+        assert completed.returncode == 1
+        assert completed.stdout == ""
+        assert f"SlopLang {kind} error at line 1:" in completed.stderr
+        assert "Traceback" not in completed.stderr
+
+
+def test_validate_missing_file_and_invalid_arguments(tmp_path: Path):
+    missing = run_cli("--check", str(tmp_path / "missing.slop"))
+    assert missing.returncode == 2
+    assert "could not read" in missing.stderr
+    assert run_cli("--check").returncode == 2
+    assert run_cli("--unknown").returncode == 2

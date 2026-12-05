@@ -47,8 +47,20 @@ def test_hallucinate_is_an_identifier_not_a_keyword():
     assert tokenize("hallucinate")[0].type is TokenType.IDENTIFIER
 
 
+def test_loadbearing_is_a_keyword_but_longer_names_are_identifiers():
+    assert types("loadbearing loadbearing_value") == [
+        TokenType.LOADBEARING,
+        TokenType.IDENTIFIER,
+        TokenType.EOF,
+    ]
+
+
 def test_string_may_contain_em_dash_and_opening_quote():
     assert tokenize("“x — “y”")[0].literal == "x — “y"
+
+
+def test_tab_escape_in_string():
+    assert tokenize("“name\\tscore”")[0].literal == "name\tscore"
 
 
 @pytest.mark.parametrize(
@@ -57,6 +69,7 @@ def test_string_may_contain_em_dash_and_opening_quote():
         ('"hi"', 1, "straight quotes are not supported, use “ and ” for strings"),
         ("x;", 1, "semicolons are not supported, end statements with ✨"),
         ("\n// nope", 2, "comments start with an em dash (—), not //"),
+        ("— comment\n@", 2, "unexpected character '@'"),
         ("– nope", 1, "'–' is an en dash, comments start with an em dash (—)"),
         ("x”", 1, "unexpected closing quote ” without an opening “"),
         ("“abc", 1, "unterminated string"),
@@ -65,6 +78,7 @@ def test_string_may_contain_em_dash_and_opening_quote():
         ("“a\\", 1, "unterminated string"),
         ("a & b", 1, "unexpected character '&', did you mean '&&'?"),
         ("a | b", 1, "unexpected character '|', did you mean '||'?"),
+        ("@", 1, "unexpected character '@'"),
     ],
 )
 def test_lexical_errors(source: str, line: int, message: str):
