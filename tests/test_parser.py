@@ -83,6 +83,19 @@ def test_function_declaration():
 
 
 @pytest.mark.parametrize(
+    "source",
+    [
+        "slop 2score = 1✨",
+        "clanker 2add(value) { ship value✨ }",
+        "clanker add(2value) { ship 2✨ }",
+    ],
+)
+def test_identifiers_cannot_start_with_digits(source: str):
+    with pytest.raises(SlopSyntaxError):
+        parse_source(source)
+
+
+@pytest.mark.parametrize(
     ("source", "line", "message"),
     [
         ("ship 1✨", 1, "ship is only allowed inside a clanker, found 'ship'"),

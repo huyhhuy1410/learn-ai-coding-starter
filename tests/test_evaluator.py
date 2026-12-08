@@ -15,6 +15,14 @@ def fails(source: str) -> str:
     return result.stderr.rstrip("\n")
 
 
+def test_identifiers_can_contain_digits():
+    source = """clanker add2(value1) { ship value1 + 2✨ }
+slop score2 = 40✨
+score2 = add2(score2)✨
+hallucinate(score2)✨"""
+    assert run(source) == "42\n"
+
+
 def test_hallucinate_prints_tab_escape():
     assert run("hallucinate(“name\\tscore”)✨") == "name\tscore\n"
 

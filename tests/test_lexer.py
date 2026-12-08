@@ -48,11 +48,18 @@ def test_hallucinate_is_an_identifier_not_a_keyword():
 
 
 def test_loadbearing_is_a_keyword_but_longer_names_are_identifiers():
-    assert types("loadbearing loadbearing_value") == [
+    assert types("loadbearing loadbearing_value slop2") == [
         TokenType.LOADBEARING,
+        TokenType.IDENTIFIER,
         TokenType.IDENTIFIER,
         TokenType.EOF,
     ]
+
+
+def test_identifier_continues_with_ascii_digits():
+    token = tokenize("_score123")[0]
+    assert token.type is TokenType.IDENTIFIER
+    assert token.lexeme == "_score123"
 
 
 def test_string_may_contain_em_dash_and_opening_quote():
