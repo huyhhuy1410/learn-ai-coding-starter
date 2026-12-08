@@ -1,7 +1,7 @@
 # Sloperator Slogans
 
-1. Turn your slop into something that runs.
-2. Ship the slop. Trust the sparkles.
-3. Where vibes become executable.
-4. Less syntax stress, more slop success.
-5. Hallucinate responsibly. Execute fearlessly.
+1. **Slop once, ship twice.** Declare it loud, run it louder.
+2. **Small slop builds big slop.** Start small, grow bold.
+3. **MAX it, then ship it.** Bounds set by `slop MAX`, goals met by action.
+4. **Every scope counts.** Inner shadows welcome, duplicates not.
+5. **Run it, check it, done it.** Sloperator turns intent into executable truth.
